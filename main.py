@@ -57,6 +57,10 @@ def validate(entry: str) -> None:
         raise ValueError("entry must not be only white space")
     if "\n" in entry or "\r" in entry:
         raise ValueError("entry must be a single line")
+    if entry != entry.strip():
+        raise ValueError("entry must not carry leading or trailing space")
+    if "  " in entry:
+        raise ValueError("entry must not contain double spaces")
     for beat in REQUIRED_BEATS:
         if beat not in entry:
             raise ValueError(f"entry is missing required beat: {beat}")
