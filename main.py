@@ -51,12 +51,21 @@ def output_path() -> Path:
 
 
 def validate(entry: str) -> None:
+    """Fail loudly unless ``entry`` satisfies every kit gate.
+
+    Checks length (1-200), single-line shape, clean spacing, printable
+    ASCII (so byte length equals character length and no hidden control
+    characters can slip into entry.txt), every required beat, and that
+    the punchline is the final word with nothing sagging after it.
+    """
     if not 1 <= len(entry) <= 200:
         raise ValueError(f"entry must be 1-200 characters, got {len(entry)}")
     if not entry.strip():
         raise ValueError("entry must not be only white space")
-    if "\n" in entry or "\r" in entry:
+    if "\n" in entry or "\r" in entry or "\t" in entry:
         raise ValueError("entry must be a single line")
+    if not entry.isascii() or not entry.isprintable():
+        raise ValueError("entry must be printable ASCII only")
     if entry != entry.strip():
         raise ValueError("entry must not carry leading or trailing space")
     if "  " in entry:
@@ -69,12 +78,19 @@ def validate(entry: str) -> None:
 
 
 def main() -> int:
+    """Validate, write entry.txt, and verify the bytes on disk."""
+    if len(sys.argv) > 2:
+        raise SystemExit("usage: main.py [output-dir-or-entry.txt]")
     validate(ENTRY)
     target = output_path()
     # Create the output directory if needed; never remove it or anything
     # else in it. Overwriting entry.txt is the only mutation.
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(ENTRY, encoding="utf-8")
+    # Read back and confirm exactly the validated bytes landed, so a
+    # truncated or transformed write fails loudly instead of passing.
+    if target.read_bytes() != ENTRY.encode("utf-8"):
+        raise OSError(f"written entry does not match validated text: {target}")
     return 0
 
 
